@@ -13,6 +13,8 @@ import sys
 
 CHANNEL = 'orca_panshi'
 TERMINAL = {'resolved', 'ignored'}
+# Self-test rows prove the pipeline works; they must not wake the on-call bot.
+DEFAULT_EXCLUDED_TYPES = ('ops.exception_center.sender_canary',)
 
 
 def now():
@@ -58,7 +60,7 @@ def notification(database, key, payload):
     return database.execute('SELECT status,sent_at FROM exception_notifications WHERE dedupe_key=?', (key,)).fetchone()
 
 
-def select_notifications(database, state, minimum, ratio):
+def select_notifications(database, state, minimum, ratio, excluded=()):
     # One read snapshot prevents mixed group/event versions during aggregation.
     if database.in_transaction:
         database.rollback()
@@ -79,6 +81,7 @@ def select_notifications(database, state, minimum, ratio):
         baselines[row['group_id']] = json.loads(row['payload_summary_json'])
     candidates = []
     observations = []
+    excluded_count = 0
     for row in groups:
         group = dict(row)
         gid = group['id']
@@ -86,7 +89,9 @@ def select_notifications(database, state, minimum, ratio):
         previous = state.execute('SELECT status FROM observations WHERE group_id=?', (gid,)).fetchone() if state else None
         previous_status = previous['status'] if previous else (baseline['status'] if baseline else None)
         observations.append((gid, group['status']))
-        if group['status'] in TERMINAL:
+        if group['status'] in TERMINAL or group['exception_type'] in excluded:
+            if group['exception_type'] in excluded:
+                excluded_count += 1
             continue
         reason = None
         if baseline is None and group['status'] in {'new', 'reopened', 'needs_human'}:
@@ -111,7 +116,7 @@ def select_notifications(database, state, minimum, ratio):
                                      '业务损失与影响订单数需人工核实。')
         digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
         candidates.append((f'orca:production:{gid}:{digest}', payload))
-    return candidates, observations
+    return candidates, observations, excluded_count
 
 
 def send(cli, payload, timeout, alert=False, sender=None):
@@ -200,8 +205,11 @@ def run(args):
         if state_path.exists():
             state = connect(state_path, True)
         with connect(args.database, True) as database:
-            candidates, _ = select_notifications(database, state, args.growth_min, args.growth_ratio)
-        print(json.dumps({'dry_run': True, 'candidates': [p for _, p in candidates]}, ensure_ascii=False))
+            candidates, _, excluded_count = select_notifications(database, state, args.growth_min,
+                                                                args.growth_ratio, args.excluded_types)
+        print(json.dumps({'dry_run': True, 'excluded': excluded_count,
+                          'excluded_types': list(args.excluded_types),
+                          'candidates': [p for _, p in candidates]}, ensure_ascii=False))
         return 0
     args.state_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     # An existing directory may predate this scanner; keep the outbox private.
@@ -219,9 +227,11 @@ def run(args):
                   'alert', json.loads(emergency.read_text()))
             emergency.unlink()
         failed = False
+        excluded_count = 0
         try:
             database = connect(args.database)
-            candidates, observations = select_notifications(database, state, args.growth_min, args.growth_ratio)
+            candidates, observations, excluded_count = select_notifications(
+                database, state, args.growth_min, args.growth_ratio, args.excluded_types)
             for key, payload in candidates:
                 queue(state, key, 'group', payload)
                 notification(database, key, payload)
@@ -244,7 +254,8 @@ def run(args):
                     with state:
                         state.execute('UPDATE outbox SET attempts=attempts+1,last_error=? WHERE dedupe_key=?', (type(error).__name__, item['dedupe_key']))
         counts = dict(state.execute('SELECT status,count(*) FROM outbox GROUP BY status').fetchall())
-        print(json.dumps({'outbox': counts, 'failed': failed or delivery_failed}))
+        print(json.dumps({'outbox': counts, 'excluded': excluded_count,
+                          'failed': failed or delivery_failed}))
         if database:
             database.close()
         state.close()
@@ -262,8 +273,12 @@ def main():
     parser.add_argument('--growth-min', type=int, default=int(os.getenv('EXCEPTION_SCAN_GROWTH_MIN', '10')))
     parser.add_argument('--growth-ratio', type=float, default=float(os.getenv('EXCEPTION_SCAN_GROWTH_RATIO', '2')))
     parser.add_argument('--timeout', type=int, default=int(os.getenv('EXCEPTION_SCAN_TIMEOUT', '45')))
+    parser.add_argument('--exclude-types', dest='excluded_types',
+                        default=os.getenv('EXCEPTION_SCAN_EXCLUDE_TYPES', ','.join(DEFAULT_EXCLUDED_TYPES)),
+                        help='comma-separated exception_type values that never notify')
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
+    args.excluded_types = tuple(item.strip() for item in args.excluded_types.split(',') if item.strip())
     if args.growth_min < 1 or args.growth_ratio <= 1 or args.timeout < 1:
         parser.error('growth-min/timeout must be positive and growth-ratio must exceed 1')
     if not args.sender.strip():

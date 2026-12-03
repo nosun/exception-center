@@ -336,6 +336,25 @@ class ScannerTest(unittest.TestCase):
         self.assertIn('already running', result.stdout)
         self.assertEqual(self.sends(), [])
 
+    def test_canary_self_test_types_are_never_notified(self):
+        build_database(self.database, [
+            group(1, exception_type='ops.exception_center.sender_canary', severity='P4'),
+            group(2, project_code='console-new', instance_code='hld'),
+        ])
+        report = json.loads(self.scan('--dry-run', expect=0).stdout)
+        self.assertEqual(report['excluded'], 1)
+        self.assertEqual([item['group_id'] for item in report['candidates']], [2])
+        self.scan(expect=0)
+        self.assertEqual(len(self.sends()), 1)
+        self.assertEqual([row['group_id'] for row in self.notifications()], [2])
+
+    def test_exclusion_list_is_configurable(self):
+        build_database(self.database, [group(1), group(2, exception_type='ops.exception_center.sender_canary')])
+        self.scan('--exclude-types', 'RuntimeException', expect=0)
+        subjects = [record['argv'][record['argv'].index('--subject') + 1] for record in self.sends()]
+        self.assertEqual(len(subjects), 1)
+        self.assertIn('sender_canary', subjects[0])
+
     def test_sender_handle_is_configurable(self):
         build_database(self.database, [group(1)])
         self.scan('--from', 'bot:exception-scanner', expect=0)
