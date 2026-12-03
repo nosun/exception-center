@@ -121,6 +121,22 @@ $factory->options(['region' => 'us-west-2', 'credentials' => ['key' => 'isolated
 check(getenv('AWS_ACCESS_KEY_ID') === $before, 'factory leaves global AWS environment unchanged');
 $profile = $factory->options(['region' => 'us-west-2', 'credentials' => ['profile' => 'exception-center-nonexistent-test-profile']]);
 rejects(fn () => ($profile['credentials'])()->wait(), 'missing explicit profile is not replaced by default credentials');
+rejects(fn () => $factory->options(['region' => 'us-west-2', 'credentials' => ['file' => '/tmp/isolated']]), 'dedicated file requires a named profile');
+rejects(fn () => $factory->options(['region' => 'us-west-2', 'credentials' => ['file' => 'relative', 'profile' => 'sender']]), 'dedicated file must use an absolute path');
+$file = tempnam(sys_get_temp_dir(), 'exception-credentials-test-');
+try {
+    file_put_contents($file, "[sender]\naws_access_key_id = test-isolated-key\naws_secret_access_key = test-isolated-secret\n");
+    chmod($file, 0600);
+    $dedicated = $factory->options(['region' => 'us-west-2', 'credentials' => ['file' => $file, 'profile' => 'sender']]);
+    check(($dedicated['credentials'])()->wait()->getAccessKeyId() === 'test-isolated-key', 'dedicated profile is read from only the selected file');
+    $missing = $factory->options(['region' => 'us-west-2', 'credentials' => ['file' => $file, 'profile' => 'missing']]);
+    rejects(fn () => ($missing['credentials'])()->wait(), 'missing profile in a dedicated file never falls back');
+    $unreadable = $factory->options(['region' => 'us-west-2', 'credentials' => ['file' => $file . '.absent', 'profile' => 'sender']]);
+    rejects(fn () => ($unreadable['credentials'])()->wait(), 'missing dedicated file never falls back');
+    check(getenv('AWS_SHARED_CREDENTIALS_FILE') === false || getenv('AWS_SHARED_CREDENTIALS_FILE') !== $file, 'dedicated file does not change the global SDK credentials file');
+} finally {
+    unlink($file);
+}
 
 $mock = new MockHandler();
 $mock->append(new Result(['MessageId' => 'm']), new Result(['Messages' => [['Body' => $wire, 'ReceiptHandle' => 'r']]]), new Result());

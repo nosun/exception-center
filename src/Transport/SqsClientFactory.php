@@ -31,11 +31,15 @@ final class SqsClientFactory
         $secret = trim((string) ($credentials['secret'] ?? ''));
         $token = trim((string) ($credentials['token'] ?? ''));
         $profile = trim((string) ($credentials['profile'] ?? ''));
+        $file = trim((string) ($credentials['file'] ?? ''));
         if (($key === '') !== ($secret === '') || ($token !== '' && $key === '')) {
             throw new InvalidArgumentException('Exception AWS credentials are incomplete.');
         }
         if ($profile !== '' && $key !== '') {
             throw new InvalidArgumentException('Choose either exception AWS profile or explicit credentials.');
+        }
+        if ($file !== '' && ($profile === '' || $file[0] !== '/')) {
+            throw new InvalidArgumentException('An absolute exception credentials file requires a named profile.');
         }
 
         $provider = match (true) {
@@ -43,7 +47,10 @@ final class SqsClientFactory
             default => CredentialProvider::defaultProvider(['timeout' => $connect, 'retries' => 0]),
         };
         // A named profile is authoritative: unlike defaultProvider it must not fall back to env/IMDS.
-        if ($profile !== '') {
+        if ($file !== '') {
+            // Read only this application-specific file; never fall back to another AWS identity.
+            $provider = CredentialProvider::memoize(CredentialProvider::ini($profile, $file));
+        } elseif ($profile !== '') {
             $configFile = getenv('AWS_CONFIG_FILE') ?: CredentialProvider::getHomeDir() . '/.aws/config';
             $provider = CredentialProvider::memoize(CredentialProvider::chain(
                 CredentialProvider::sso($profile),

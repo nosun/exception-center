@@ -30,6 +30,7 @@ return [
         'connect_timeout_ms' => (int) $env('EXCEPTION_CENTER_CONNECT_TIMEOUT_MS', 500),
         'send_timeout_ms' => (int) $env('EXCEPTION_CENTER_SEND_TIMEOUT_MS', 1000),
         'credentials' => [
+            'file' => $env('EXCEPTION_CENTER_AWS_CREDENTIALS_FILE'),
             'profile' => $env('EXCEPTION_CENTER_AWS_PROFILE'),
             'key' => $env('EXCEPTION_CENTER_AWS_ACCESS_KEY_ID'),
             'secret' => $env('EXCEPTION_CENTER_AWS_SECRET_ACCESS_KEY'),

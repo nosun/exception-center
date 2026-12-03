@@ -39,6 +39,8 @@ Change Set 参数使用 `Environment=staging`（生产为 `production`），声�
 
 读取 Stack Outputs 中的 `QueueUrl`、`QueueArn`、`SenderPolicyArn`、`ConsumerPolicyArn`。执行角色、部署身份及测试权限的首次授权见 [AWS首次授权](AWS首次授权.md)。同账号发送身份附加 SenderPolicy，本地专用身份附加 ConsumerPolicy。需要 AssumeRole 时，另行建立 drw 角色信任和源身份的 `sts:AssumeRole` 权限；模板不创建角色或 Access Key。
 
+PHP-FPM/Horizon 可以使用 `EXCEPTION_CENTER_AWS_CREDENTIALS_FILE=/etc/exception-center/sender-credentials` 与 `EXCEPTION_CENTER_AWS_PROFILE=trade-exception-sender` 读取专用 INI 文件。该绝对路径和 profile 必须同时配置；文件/profile 缺失不会回退到主机默认身份。文件由 root 管理，仅实际业务服务组可读，生产备份同样受限；不将密钥复制到 `.env`、配置缓存、日志或仓库，不修改全局 AWS 环境。各站点先保留 database transport，验证专用身份与 SendMessage，再单站切换和验证 event_id 闭环。
+
 express 当前的 `events:PutEvents`、console 当前的物流队列消费权限均不能代替异常队列发送权限。原有 `EVENT_CENTER_AWS_*` 也不一定是默认 AWS 身份；应通过部署配置明确把选择的身份用于 `EXCEPTION_CENTER_AWS_*`，不复制到版本库。
 
 `AlarmTopicArn` 可接收同区域 SNS Topic ARN。留空时没有直接通知动作，必须把新 Alarm 接入 express 既有 CloudWatch 巡检、补齐读取权限，或另配持续在线的通知链路。不能只创建 Alarm 就认为通知已接通。上线还需监控发送失败及消费者心跳。
