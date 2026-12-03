@@ -1,0 +1,65 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageExceptionQueues",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:CreateQueue",
+        "sqs:DeleteQueue",
+        "sqs:GetQueueUrl",
+        "sqs:GetQueueAttributes",
+        "sqs:SetQueueAttributes",
+        "sqs:TagQueue",
+        "sqs:UntagQueue",
+        "sqs:ListQueueTags"
+      ],
+      "Resource": [
+        "arn:aws:sqs:us-west-2:565898366199:exception-center-staging",
+        "arn:aws:sqs:us-west-2:565898366199:exception-center-staging-dlq",
+        "arn:aws:sqs:us-west-2:565898366199:exception-center-production",
+        "arn:aws:sqs:us-west-2:565898366199:exception-center-production-dlq"
+      ]
+    },
+    {
+      "Sid": "ManageExceptionPolicies",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreatePolicy",
+        "iam:DeletePolicy",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:ListPolicyVersions",
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicyVersion",
+        "iam:TagPolicy",
+        "iam:UntagPolicy",
+        "iam:ListPolicyTags"
+      ],
+      "Resource": [
+        "arn:aws:iam::565898366199:policy/dorris-exceptions-sender-staging",
+        "arn:aws:iam::565898366199:policy/dorris-exceptions-consumer-staging",
+        "arn:aws:iam::565898366199:policy/dorris-exceptions-sender-production",
+        "arn:aws:iam::565898366199:policy/dorris-exceptions-consumer-production"
+      ]
+    },
+    {
+      "Sid": "ManageExceptionAlarms",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:PutMetricAlarm",
+        "cloudwatch:DeleteAlarms",
+        "cloudwatch:DescribeAlarms",
+        "cloudwatch:TagResource",
+        "cloudwatch:UntagResource",
+        "cloudwatch:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:aws:cloudwatch:us-west-2:565898366199:alarm:exception-center-staging-oldest-message",
+        "arn:aws:cloudwatch:us-west-2:565898366199:alarm:exception-center-staging-dlq-not-empty",
+        "arn:aws:cloudwatch:us-west-2:565898366199:alarm:exception-center-production-oldest-message",
+        "arn:aws:cloudwatch:us-west-2:565898366199:alarm:exception-center-production-dlq-not-empty"
+      ]
+    }
+  ]
+}

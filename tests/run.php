@@ -28,4 +28,10 @@ $group1=$aggregator->add($store->all()[0]); $group2=$aggregator->add($store->all
 check($group2['occurrence_count']===2,'same fingerprint is aggregated');
 $route=(new \Nosun\ExceptionCenter\Center\RouteMatcher([['project_code'=>'tradeExpress','instance_code'=>'drw','exception_type_pattern'=>'RuntimeException','agent_code'=>'express-agent']]))->match($store->all()[0]);
 check($route['agent_code']==='express-agent','specific route wins');
+try {
+    require __DIR__ . "/sqs.php";
+} catch (Throwable $failure) {
+    fwrite(STDERR, $failure::class . ': ' . $failure->getMessage() . "\n");
+    exit(1);
+}
 echo "{$checks} checks passed\n";

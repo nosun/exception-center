@@ -3,7 +3,8 @@
   "description": "Fail-safe structured exception reporting and processing primitives.",
   "type": "library",
   "require": {
-    "php": ">=8.4"
+    "php": ">=8.4",
+    "aws/aws-sdk-php": "^3.404"
   },
   "autoload": {
     "psr-4": {

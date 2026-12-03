@@ -7,3 +7,10 @@
 /storage/framework/views/*
 /bootstrap/cache/*.php
 /storage/logs/*.log
+
+/database/*.sqlite
+/database/*.sqlite-*
+
+/storage/app/sqs-smoke/
+
+/storage/app/aws-deploy/

@@ -1,0 +1,10 @@
+[Unit]
+Description=Group local exception events every minute
+
+[Timer]
+OnBootSec=60
+OnUnitInactiveSec=60
+Unit=exception-center-aggregate.service
+
+[Install]
+WantedBy=timers.target

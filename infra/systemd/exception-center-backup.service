@@ -1,0 +1,15 @@
+[Unit]
+Description=Consistent local SQLite backup of Exception Center
+
+[Service]
+Type=oneshot
+User=exception-center
+Group=exception-center
+Environment=DB_DATABASE=/var/lib/exception-center/production.sqlite
+ExecStart=/usr/bin/python3 /opt/www/exception-center/scripts/backup-sqlite.py
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/exception-center
