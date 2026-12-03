@@ -1,0 +1,11 @@
+[Unit]
+Description=Hourly production exception scan
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=30
+Unit=exception-center-scan.service
+
+[Install]
+WantedBy=timers.target

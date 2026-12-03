@@ -30,7 +30,10 @@ composer install
 php artisan list | grep exception-center
 php artisan migrate --env=testing
 php tests/run.php
+python3 tests/scanner/run_tests.py
 ```
+
+`tests/scanner/run_tests.py` 用假 Orca CLI 与临时 SQLite 覆盖生产异常扫描器的 dry-run、幂等、状态变化、增长阈值和失败重试，不接触生产库与真实 Orca 投递。生产扫描器的口径、通知合同、配置和启用步骤见 [生产异常扫描与通知](docs/生产异常扫描与通知.md)。
 
 本地没有业务数据库时，可以使用 SQLite 验证迁移：
 

@@ -14,3 +14,7 @@
 /storage/app/sqs-smoke/
 
 /storage/app/aws-deploy/
+
+# Python bytecode from local scripts/tests
+__pycache__/
+*.pyc
