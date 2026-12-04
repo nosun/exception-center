@@ -155,6 +155,7 @@ config(['database.default' => 'sqlite', 'database.connections.sqlite.database' =
 DB::purge('sqlite');
 Artisan::call('migrate', ['--force' => true]);
 $db = DB::connection();
+require __DIR__ . "/fingerprint-repair.php";
 $ingestor = new EventIngestor($db);
 check($ingestor->ingest($wire, 'testing') && !$ingestor->ingest($wire, 'testing')
     && $db->table('exception_events')->count() === 1, 'repeated delivery inserts exactly one event');

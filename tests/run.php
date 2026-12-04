@@ -21,6 +21,30 @@ $fp=new FingerprintGenerator();
 $a=$fp->generate($store->all()[0]);
 $second=$reporter->report(new RuntimeException('failed order 98765'),$context);
 check($a===$fp->generate($store->all()[2]),'dynamic numbers do not change fingerprint');
+$missingColumnA=ExceptionEvent::manual('Illuminate.Database.QueryException','P2',
+    "SQLSTATE[42S22]: Unknown column 'field_builtinbra' in 'field list' (SQL: update doriswedding.products set name,field_builtinbra",
+    source:$context, category:'application');
+$missingColumnB=ExceptionEvent::manual('Illuminate.Database.QueryException','P2',
+    "SQLSTATE[42S22]: Unknown column 'field_builtinbra' in 'field list' (SQL: update doriswedding.products set name,field_builtinbra,field_notes",
+    source:$context, category:'application');
+$differentColumn=ExceptionEvent::manual('Illuminate.Database.QueryException','P2',
+    "SQLSTATE[42S22]: Unknown column 'field_boning' in 'field list' (SQL: update doriswedding.products set name,field_boning",
+    source:$context, category:'application');
+check($fp->generate($missingColumnA)===$fp->generate($missingColumnB),'SQL field-list changes do not split missing-column fingerprints');
+check($fp->generate($missingColumnA)!==$fp->generate($differentColumn),'different missing columns remain distinct');
+$quotedTable=ExceptionEvent::manual('Illuminate.Database.QueryException','P2',
+    "SQLSTATE[42S22]: Unknown column 'field_builtinbra' in 'field list' (SQL: update `doriswedding`.`products` set `name` = 'changed' )",
+    source:$context, category:'application');
+check($fp->generate($missingColumnA)===$fp->generate($quotedTable),'quoted and unquoted UPDATE tables normalize identically');
+$variant = static fn (string $summary, ?ExceptionContext $scope = null): ExceptionEvent => ExceptionEvent::manual(
+    'Illuminate.Database.QueryException', 'P2', $summary, source:$scope ?? $context, category:'application');
+check($fp->generate($missingColumnA)!==$fp->generate($variant(str_replace('doriswedding.products','doriswedding.orders',$missingColumnA->summary))), 'different SQL tables remain distinct');
+check($fp->generate($missingColumnA)!==$fp->generate($variant($missingColumnA->summary, new ExceptionContext('tradeExpress','tradeExpress','drb','testing','queue','SyncOrders'))), 'different sites remain distinct');
+check($fp->generate($missingColumnA)!==$fp->generate($variant($missingColumnA->summary, new ExceptionContext('tradeExpress','tradeExpress','drw','testing','queue','ImportProducts'))), 'different operations remain distinct');
+$missingSqlA=$variant("SQLSTATE[42S22]: Unknown column 'field_builtinbra' in 'field list' truncated alpha");
+$missingSqlB=$variant("SQLSTATE[42S22]: Unknown column 'field_builtinbra' in 'field list' truncated beta");
+check($fp->generate($missingSqlA)!==$fp->generate($missingSqlB),'missing table evidence does not cause speculative merging');
+check($fp->generate($variant(str_replace('field_builtinbra','field_1234',$missingColumnA->summary)))!==$fp->generate($variant(str_replace('field_builtinbra','field_5678',$missingColumnA->summary))), 'numeric SQL identifiers remain distinct');
 $failing=new ExceptionReporter(new class implements \Nosun\ExceptionCenter\Contracts\ExceptionStore { public function insert(ExceptionEvent $event): void { throw new RuntimeException('db down'); } });
 check($failing->capture($manual)===null,'storage failure is fail-open');
 $aggregator=new \Nosun\ExceptionCenter\Center\GroupAggregator();
