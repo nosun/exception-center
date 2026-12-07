@@ -45,4 +45,4 @@ Never persist passwords, tokens, cookies, authorization headers, private keys, c
 - 长期文档放 `docs/`（采集口径、部署与授权）；过程材料集中存放并注明阶段性，结论定稿后固化到长期文档。
 - 事件合同与事件中心基础设施在兄弟仓库 `events-center`，跨仓库引用写“仓库 + 路径”，不写相对链接。
 - 生产主机、部署切换与事故事实记录在 A 层运维知识库 `trade-ops-knowledge`（`/opt/ops/trade-ops-knowledge`），本仓库不复制运维事实正文。
-- 治理规范唯一正文：<http://192.168.3.226:8090/docs/20261203-v2-doc-governance-standard-v2-18eywd.html>
+- 治理规范唯一正文：<https://docs.szhgh.test/docs/20261203-v2-doc-governance-standard-v2-18eywd.html>

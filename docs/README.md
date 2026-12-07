@@ -29,4 +29,4 @@
 - 授权与部署类文档写明时间点与当时的账号/区域状态；状态可能变化，引用前先复核。
 - 过程材料集中存放并注明阶段性；结论定稿后固化到长期文档。
 - 凭据、Token、Webhook、完整请求体一律不入库（见 `AGENTS.md` 的 Security & Configuration）。
-- 治理规范唯一正文：<http://192.168.3.226:8090/docs/20261203-v2-doc-governance-standard-v2-18eywd.html>
+- 治理规范唯一正文：<https://docs.szhgh.test/docs/20261203-v2-doc-governance-standard-v2-18eywd.html>
