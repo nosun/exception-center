@@ -6,6 +6,8 @@
 
 CLI、Tinker、Standard input code都是执行方式，不能自动等同于诊断行为。定时任务、队列worker和真实业务补偿也可能通过CLI甚至标准输入执行。不能按PHP_SAPI、堆栈中出现Standard input code或任意CLI身份全局忽略/降级。
 
+诊断归因必须结合完整异常链和实际业务入口。日志或finally中的后续异常可能覆盖对外summary；仅看summary、仅看链上第一个异常、或看到Undefined variable都不足以判定为诊断产物。
+
 ## 当前执行规则
 
 1. 一次性只读诊断先查看当前表结构/类路径，只查询有界的授权业务范围。
